@@ -24,3 +24,66 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* =================================
+   THE FOOD HOUSE - LIGHT MODE
+================================= */
+
+html.light body,
+html.light main {
+  background-color: #fffaf5 !important;
+  color: #292524 !important;
+}
+
+/* Header and footer */
+html.light header,
+html.light footer {
+  background-color: #ffffff !important;
+  border-color: #e7ddd4 !important;
+}
+
+/* All dark Tailwind background utilities */
+html.light [class*="bg-[#"] {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+
+/* Hero section */
+html.light .bg-gradient-to-br {
+  background: linear-gradient(
+    135deg,
+    #ffedd5,
+    #fff7ed,
+    #ffffff
+  ) !important;
+}
+
+/* Menu cards and cart panels */
+html.light article,
+html.light #cart [class*="rounded-xl"] {
+  background-color: #ffffff;
+  border-color: #e7ddd4;
+}
+
+/* Text colors */
+html.light .text-white {
+  color: #292524 !important;
+}
+
+html.light .text-gray-300 {
+  color: #57534e !important;
+}
+
+html.light .text-gray-400 {
+  color: #78716c !important;
+}
+
+html.light .text-gray-500 {
+  color: #78716c !important;
+}
+
+/* Borders */
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: #e7ddd4 !important;
+}

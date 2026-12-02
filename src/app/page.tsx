@@ -25,12 +25,14 @@ interface CartItem extends MenuItem {
 export default function Home() {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [loggedInUser, setLoggedInUser] = useState<{
   name: string;
   role: string;
 } | null>(null);
 
 const [checkingSession, setCheckingSession] = useState(true);
+const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
 const [orderMessage, setOrderMessage] = useState("");
   const [images, setImages] = useState<Record<number, FoodImage | null>>({});
@@ -103,6 +105,18 @@ useEffect(() => {
 
   checkSession();
 }, []);
+useEffect(() => {
+  const savedTheme = localStorage.getItem("food-house-theme");
+
+  if (savedTheme === "light" || savedTheme === "dark") {
+    setTheme(savedTheme);
+  }
+}, []);
+
+useEffect(() => {
+  document.documentElement.classList.toggle("light", theme === "light");
+  localStorage.setItem("food-house-theme", theme);
+}, [theme]);
 async function placeOrder() {
   if (cart.length === 0) {
     setOrderMessage("Your cart is empty.");
@@ -143,7 +157,7 @@ async function placeOrder() {
         })),
       }),
     });
-
+   
     const data = await response.json();
 
     if (response.status === 401) {
@@ -225,115 +239,174 @@ async function placeOrder() {
 
   return (
     <main className="min-h-screen bg-[#111111] text-white">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#171717]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-          <Link href="/" className="text-2xl font-black tracking-wide text-orange-400">
-            THE FOOD HOUSE
-          </Link>
+      
+<header className="sticky top-0 z-50 border-b border-white/10 bg-[#171717]/95 backdrop-blur-xl">
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
 
-          <nav className="flex flex-wrap items-center gap-5 text-sm font-semibold">
-            <Link href="/" className="text-gray-300 hover:text-orange-400">
-              Home
-            </Link>
-            <a href="#menu" className="text-gray-300 hover:text-orange-400">
-              Menu
-            </a>
-            <a href="#cart" className="rounded-lg bg-orange-500 px-4 py-2 text-white hover:bg-orange-600">
-              Cart ({cartCount})
-            </a>
-           {!checkingSession && (
-  <>
-    {!loggedInUser ? (
-      <>
-        <Link
-          href="/login"
-          className="text-gray-300 hover:text-orange-400"
-        >
-          Customer Login
-        </Link>
+    {/* Logo */}
+    <Link
+      href="/"
+      onClick={() => setMobileMenuOpen(false)}
+      className="text-xl font-black tracking-wide text-orange-400 sm:text-2xl"
+    >
+      THE FOOD HOUSE
+    </Link>
 
-        <Link
-          href="/register"
-          className="rounded-lg bg-orange-500 px-4 py-2 text-white hover:bg-orange-600"
-        >
-          Register
-        </Link>
+    {/* Desktop Navigation */}
+    <nav className="hidden items-center gap-6 text-sm font-semibold md:flex">
+      <Link href="/" className="text-gray-300 hover:text-orange-400">Home</Link>
+      <a href="#menu" className="text-gray-300 hover:text-orange-400">Menu</a>
+<a href="#cart" className="text-gray-300 hover:text-orange-400">
+  Cart ({cartCount})
+</a>
 
-        <Link
-          href="/admin-login"
-          className="text-gray-300 hover:text-orange-400"
-        >
-          Admin Login
-        </Link>
-      </>
-    ) : (
-      <>
-        {loggedInUser.role === "user" && (
-          <Link
-            href="/orders"
-            className="text-gray-300 hover:text-orange-400"
-          >
-            My Orders
-          </Link>
+      {!checkingSession && (
+        <>
+          {!loggedInUser ? (
+            <>
+              <Link href="/login" className="text-gray-300 hover:text-orange-400">Customer Login</Link>
+              <Link
+  href="/register"
+  className="text-gray-300 hover:text-orange-400"
+>
+  Register
+</Link>
+              <Link href="/admin-login" className="text-gray-300 hover:text-orange-400">Admin Login</Link>
+            </>
+          ) : (
+            <>
+              {loggedInUser.role === "user" && (
+                <Link href="/orders" className="text-gray-300 hover:text-orange-400">My Orders</Link>
+              )}
+              {loggedInUser.role === "admin" && (
+                <Link href="/admin" className="text-gray-300 hover:text-orange-400">Admin Dashboard</Link>
+              )}
+              <button
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/logout", { method: "POST" });
+                    if (!response.ok) throw new Error("Logout failed.");
+                    setLoggedInUser(null);
+                    window.location.href = "/";
+                  } catch {
+                    alert("Unable to logout. Please try again.");
+                  }
+                }}
+                className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+              >
+                Logout
+              </button>
+            </>
+          )}
+        </>
+      )}
+    </nav>
+    
+
+<button
+  type="button"
+  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+  aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+  className="rounded-lg border border-white/15 p-2 text-xl text-orange-400 hover:bg-white/10"
+>
+  {theme === "dark" ? "☀️" : "🌙"}
+</button>
+    {/* Mobile Actions */}
+    <div className="flex items-center gap-3 md:hidden">
+     <a
+  href="#cart"
+  className="text-gray-300 hover:text-orange-400"
+>
+  Cart ({cartCount})
+</a>
+
+      <button
+        type="button"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+        aria-expanded={mobileMenuOpen}
+        className="rounded-lg border border-white/15 p-2 text-2xl text-white"
+      >
+        {mobileMenuOpen ? "×" : "☰"}
+      </button>
+    </div>
+  </div>
+
+  {/* Mobile Navigation Menu */}
+  {mobileMenuOpen && (
+    <nav className="border-t border-white/10 bg-[#171717] px-5 py-4 md:hidden">
+      <div className="flex flex-col gap-4 text-sm font-semibold">
+        <Link href="/" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">Home</Link>
+        <a href="#menu" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">Menu</a>
+
+        {!checkingSession && (
+          <>
+            {!loggedInUser ? (
+              <>
+                <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">Customer Login</Link>
+                <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="text-orange-400 hover:text-orange-300">Register</Link>
+                <Link href="/admin-login" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">Admin Login</Link>
+              </>
+            ) : (
+              <>
+                {loggedInUser.role === "user" && (
+                  <Link href="/orders" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">My Orders</Link>
+                )}
+                {loggedInUser.role === "admin" && (
+                  <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="text-gray-300 hover:text-orange-400">Admin Dashboard</Link>
+                )}
+                <button
+                  onClick={async () => {
+                    try {
+                      const response = await fetch("/api/logout", { method: "POST" });
+                      if (!response.ok) throw new Error("Logout failed.");
+                      setLoggedInUser(null);
+                      setMobileMenuOpen(false);
+                      window.location.href = "/";
+                    } catch {
+                      alert("Unable to logout. Please try again.");
+                    }
+                  }}
+                  className="text-left text-red-400 hover:text-red-300"
+                >
+                  Logout
+                </button>
+              </>
+            )}
+          </>
         )}
+      </div>
+    </nav>
+  )}
+</header>
 
-        {loggedInUser.role === "admin" && (
-          <Link
-            href="/admin"
-            className="text-gray-300 hover:text-orange-400"
-          >
-            Admin Dashboard
-          </Link>
-        )}
 
-        <button
-          onClick={async () => {
-            try {
-              const response = await fetch("/api/logout", {
-                method: "POST",
-              });
+      
+<section className="bg-gradient-to-br from-[#3b160d] via-[#28150f] to-[#171717] px-5 py-14 sm:px-6 sm:py-20">
+  <div className="mx-auto max-w-7xl">
+    <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-orange-400 sm:text-sm sm:tracking-[0.3em]">
+      Welcome to The Food House
+    </p>
 
-              if (!response.ok) {
-                throw new Error("Logout failed.");
-              }
+    <h1 className="max-w-3xl text-4xl font-black leading-tight sm:text-5xl md:text-6xl">
+      Delicious Food, Made With Passion.
+    </h1>
 
-              setLoggedInUser(null);
-              window.location.href = "/";
-            } catch {
-              alert("Unable to logout. Please try again.");
-            }
-          }}
-          className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-        >
-          Logout
-        </button>
-      </>
-    )}
-  </>
-)}
-          </nav>
-        </div>
-      </header>
+    <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-300 sm:text-lg">
+      Explore our menu and enjoy delicious meals prepared with fresh ingredients.
+    </p>
 
-      <section className="bg-gradient-to-r from-[#3b160d] to-[#171717] px-6 py-20">
-        <div className="mx-auto max-w-7xl">
-          <p className="mb-4 font-semibold uppercase tracking-[0.3em] text-orange-400">
-            Welcome to The Food House
-          </p>
-          <h1 className="max-w-2xl text-4xl font-black leading-tight md:text-6xl">
-            Delicious Food, Made With Passion.
-          </h1>
-          <p className="mt-5 max-w-xl text-gray-300">
-            Explore our menu and enjoy delicious meals prepared with fresh ingredients.
-          </p>
-          <a href="#menu" className="mt-8 inline-block rounded-lg bg-orange-500 px-7 py-3 font-bold hover:bg-orange-600">
-            Explore Menu
-          </a>
-        </div>
-      </section>
+    <a
+      href="#menu"
+      className="mt-7 inline-flex items-center justify-center rounded-xl bg-orange-500 px-7 py-3.5 text-sm font-bold text-white transition duration-300 hover:bg-orange-600 sm:text-base"
+    >
+      Explore Menu
+    </a>
+  </div>
+</section>
 
-      <section id="menu" className="mx-auto max-w-7xl px-6 py-16">
-        <div className="mb-10">
+     <section id="menu" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mb-8 sm:mb-10">
           <p className="font-semibold uppercase tracking-widest text-orange-400">
             Our Collection
           </p>
@@ -358,12 +431,19 @@ async function placeOrder() {
             No menu items available yet.
           </p>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {items.map((item) => (
-              <article key={item.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#1b1b1b] transition hover:border-orange-500/50">
-                <div className="relative h-56 w-full bg-[#292929]">
+              <article
+  key={item.id}
+  className="group overflow-hidden rounded-2xl border border-white/10 bg-[#1b1b1b] shadow-lg transition duration-300 hover:-translate-y-1 hover:border-orange-500/50 hover:shadow-orange-500/10"
+>
+                <div className="relative h-52 w-full overflow-hidden bg-[#292929] sm:h-56">
                   {images[item.id]?.image ? (
-                    <img src={images[item.id]?.image} alt={item.name} className="h-full w-full object-cover" />
+                   <img
+  src={images[item.id]?.image}
+  alt={item.name}
+  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+/>
                   ) : imageLoading[item.id] ? (
                     <div className="flex h-full items-center justify-center text-sm text-gray-400">
                       Finding food image...
@@ -410,7 +490,10 @@ async function placeOrder() {
         ) : (
           <div className="space-y-4">
             {cart.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#1b1b1b] p-5">
+              <div
+  key={item.id}
+  className="flex flex-col gap-4 rounded-xl border border-white/10 bg-[#1b1b1b] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5"
+>
                 <div>
                   <h3 className="font-bold">{item.name}</h3>
                   <p className="mt-1 text-sm text-gray-400">
@@ -418,7 +501,7 @@ async function placeOrder() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button onClick={() => updateQuantity(item.id, -1)} className="rounded bg-white/10 px-3 py-2 hover:bg-white/20">
                     −
                   </button>
@@ -437,7 +520,7 @@ async function placeOrder() {
               </div>
             ))}
 
-            <div className="rounded-xl bg-[#242424] p-6 text-right">
+            <div className="rounded-xl bg-[#242424] p-4 text-left sm:p-6 sm:text-right">
               <p className="text-gray-400">Total Items: {cartCount}</p>
               <h3 className="mt-2 text-2xl font-black text-orange-400">
                 Total: Rs. {cartTotal.toLocaleString("en-PK")}
@@ -445,7 +528,7 @@ async function placeOrder() {
              <button
   onClick={placeOrder}
   disabled={placingOrder || cart.length === 0}
-  className="mt-6 rounded-lg bg-orange-500 px-8 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+ className="mt-6 w-full rounded-lg bg-orange-500 px-8 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
 >
   {placingOrder ? "Placing Order..." : "Place Order"}
 </button>
@@ -460,7 +543,7 @@ async function placeOrder() {
         )}
       </section>
 
-      <section className="border-t border-white/10 bg-[#171717] px-6 py-12 text-center">
+     <section className="border-t border-white/10 bg-[#171717] px-4 py-10 text-center sm:px-6 sm:py-12">
         <h2 className="text-2xl font-bold">Restaurant Management</h2>
         <p className="mt-3 text-gray-400">
           View the restaurant dashboard and menu management system.
@@ -470,7 +553,7 @@ async function placeOrder() {
         </Link>
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-sm text-gray-500">
+      <footer className="border-t border-white/10 px-4 py-7 text-center text-xs leading-6 text-gray-500 sm:px-6 sm:py-8 sm:text-sm">
         © 2026 The Food House. Dynamic Restaurant Website.
         <br />
         Powered by Next.js and NeonDB.
