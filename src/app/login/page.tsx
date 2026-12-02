@@ -2,12 +2,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 
-export default function LoginPage() {
+export default function CustomerLoginPage() {
   const router = useRouter();
 
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -19,23 +21,35 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
+      const { error: authError } = await authClient.signIn.email({
+        email,
+        password,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || "Login failed");
+      if (authError) {
+        setError(authError.message || "Invalid email or password.");
         return;
       }
 
-      router.push("/admin");
-      router.refresh();
+      const response = await fetch("/api/session", {
+        cache: "no-store",
+      });
+
+      const sessionData = await response.json();
+
+      if (sessionData.role === "admin") {
+        await authClient.signOut();
+        setError("Please use the Admin Login page.");
+        return;
+      }
+
+      if (sessionData.role === "waiter") {
+  router.push("/admin");
+} else {
+  router.push("/");
+}
+
+router.refresh();
     } catch {
       setError("Unable to connect. Please try again.");
     } finally {
@@ -51,27 +65,25 @@ export default function LoginPage() {
             The Food House
           </p>
 
-          <h1 className="text-3xl font-bold">Admin Login</h1>
-
-          <p className="mt-2 text-sm text-gray-400">
-            Sign in to manage your restaurant menu
-          </p>
+         <h1 className="text-3xl font-bold">Customer / Waiter Login</h1>
+         <p className="mt-2 text-sm text-gray-400">
+  Sign in to order food or manage customer orders
+</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-5">
           <div>
             <label className="mb-2 block text-sm font-medium">
-              Username
+              Email Address
             </label>
-
             <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
-              autoComplete="username"
+              autoComplete="email"
               className="w-full rounded-lg border border-white/10 bg-[#111] px-4 py-3 outline-none focus:border-red-500"
-              placeholder="Enter admin username"
+              placeholder="Enter your email"
             />
           </div>
 
@@ -79,7 +91,6 @@ export default function LoginPage() {
             <label className="mb-2 block text-sm font-medium">
               Password
             </label>
-
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -88,9 +99,8 @@ export default function LoginPage() {
                 required
                 autoComplete="current-password"
                 className="w-full rounded-lg border border-white/10 bg-[#111] px-4 py-3 pr-20 outline-none focus:border-red-500"
-                placeholder="Enter admin password"
+                placeholder="Enter your password"
               />
-
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
@@ -116,13 +126,19 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => router.push("/")}
-          className="mt-6 w-full text-center text-sm text-gray-400 hover:text-white"
+        <p className="mt-6 text-center text-sm text-gray-400">
+          Don't have an account?{" "}
+          <Link href="/register" className="font-semibold text-red-500 hover:text-red-400">
+            Register
+          </Link>
+        </p>
+
+        <Link
+          href="/"
+          className="mt-5 block text-center text-sm text-gray-400 hover:text-white"
         >
           ← Back to Restaurant
-        </button>
+        </Link>
       </div>
     </main>
   );

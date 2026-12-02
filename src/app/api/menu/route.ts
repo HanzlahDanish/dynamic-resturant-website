@@ -4,6 +4,11 @@ import { isAdminAuthenticated } from "@/lib/auth";
 
 const sql = neon(process.env.DATABASE_URL!);
 
+// Check whether the current user is an admin
+async function isAdmin() {
+  return await isAdminAuthenticated();
+}
+
 // GET: Public access — everyone can view the menu
 export async function GET() {
   try {
@@ -24,12 +29,12 @@ export async function GET() {
   }
 }
 
-// POST: Only authenticated admins can add menu items
+// POST: Only admins can add menu items
 export async function POST(request: Request) {
   try {
-    if (!(await isAdminAuthenticated())) {
+    if (!(await isAdmin())) {
       return Response.json(
-        { error: "Unauthorized. Admin login required." },
+        { error: "Unauthorized. Admin access required." },
         { status: 401 }
       );
     }
@@ -64,12 +69,12 @@ export async function POST(request: Request) {
   }
 }
 
-// DELETE: Only authenticated admins can delete menu items
+// DELETE: Only admins can delete menu items
 export async function DELETE(request: Request) {
   try {
-    if (!(await isAdminAuthenticated())) {
+    if (!(await isAdmin())) {
       return Response.json(
-        { error: "Unauthorized. Admin login required." },
+        { error: "Unauthorized. Admin access required." },
         { status: 401 }
       );
     }
